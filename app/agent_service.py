@@ -37,8 +37,8 @@ def criar_ferramentas_partida(match_id: int):
             return "Nenhum evento encontrado com esses filtros."
 
         colunas = [c for c in ["minute", "period", "team", "player", "type", "shot_outcome"] if c in df_filtrado.columns]
-        registros = df_filtrado[colunas].head(25).to_dict(orient="records")
-        return json.dumps(registros, ensure_ascii=False)
+        registros = df_filtrado[colunas].head(25).fillna("").to_dict(orient="records")
+        return json.dumps(registros, ensure_ascii=False, allow_nan=False)
 
     @tool
     def comparar_dois_jogadores(jogador_a: str, jogador_b: str) -> str:
@@ -71,7 +71,11 @@ def criar_ferramentas_partida(match_id: int):
     return [consultar_eventos_partida, comparar_dois_jogadores, consultar_ranking_jogadores]
 
 
-def perguntar_ao_agente(match_id: int, pergunta: str) -> str:
+def perguntar_ao_agente(
+    match_id: int,
+    pergunta: str,
+    historico: list[dict[str, str]] | None = None,
+) -> str:
     """Executa o agente ReAct com LangChain para responder perguntas sobre a partida."""
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key or api_key == "sua_chave_aqui":
@@ -89,14 +93,28 @@ def perguntar_ao_agente(match_id: int, pergunta: str) -> str:
         "Você é um analista de futebol. Responda sempre em português de forma clara e objetiva, "
         "usando as ferramentas disponíveis para consultar os dados reais da partida."
     )
-    resultado = agente.invoke({
-        "messages": [
-            ("system", mensagem_sistema),
-            ("user", pergunta),
-        ]
-    })
+    mensagens_entrada = [("system", mensagem_sistema)]
+    if historico:
+        for item in historico:
+            role = item.get("role", "user")
+            content = item.get("content", "")
+            if content:
+                mensagens_entrada.append((role, content))
+    mensagens_entrada.append(("user", pergunta))
+
+    resultado = agente.invoke({"messages": mensagens_entrada})
 
     mensagens = resultado.get("messages", [])
     if mensagens:
-        return str(mensagens[-1].content)
+        conteudo = mensagens[-1].content
+        if isinstance(conteudo, list):
+            partes = [
+                bloco.get("text", "")
+                for bloco in conteudo
+                if isinstance(bloco, dict) and bloco.get("type") == "text"
+            ]
+            texto = "\n".join(p for p in partes if p).strip()
+            if texto:
+                return texto
+        return str(conteudo)
     return "Não foi possível gerar uma resposta."

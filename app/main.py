@@ -8,6 +8,8 @@ from app.statsbomb_service import (
     extrair_eventos_principais,
     filtrar_eventos,
     gerar_perfil_jogador,
+    listar_competicoes,
+    listar_partidas,
 )
 from app.llm_service import sumarizar_partida, narrar_partida
 from app.agent_service import perguntar_ao_agente
@@ -75,12 +77,28 @@ class ComparePlayersRequest(BaseModel):
 class AgentQuestionRequest(BaseModel):
     match_id: int = Field(..., description="ID da partida no StatsBomb", examples=[3869685])
     pergunta: str = Field(..., description="Pergunta sobre a partida", examples=["Quem deu mais passes na partida?"])
+    historico: list[dict[str, str]] = Field(
+        default_factory=list,
+        description="Histórico opcional da conversa [{'role': 'user'|'assistant', 'content': '...'}]",
+    )
 
 
 class AgentQuestionResponse(BaseModel):
     match_id: int
     pergunta: str
     resposta: str
+
+
+@app.get("/competitions")
+def get_competitions():
+    """Lista os campeonatos e temporadas disponíveis no StatsBomb."""
+    return {"competicoes": listar_competicoes()}
+
+
+@app.get("/matches/{competition_id}/{season_id}")
+def get_matches(competition_id: int, season_id: int):
+    """Lista as partidas de um campeonato e temporada com placar."""
+    return {"partidas": listar_partidas(competition_id, season_id)}
 
 
 @app.post("/match_summary", response_model=MatchSummaryResponse)
@@ -169,7 +187,7 @@ def compare_players(dados: ComparePlayersRequest):
 def ask_agent(dados: AgentQuestionRequest):
     """Responde perguntas sobre a partida usando o Agente ReAct com LangChain."""
     try:
-        resposta = perguntar_ao_agente(dados.match_id, dados.pergunta)
+        resposta = perguntar_ao_agente(dados.match_id, dados.pergunta, historico=dados.historico)
         return AgentQuestionResponse(
             match_id=dados.match_id,
             pergunta=dados.pergunta,
