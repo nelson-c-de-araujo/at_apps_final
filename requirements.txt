@@ -1,0 +1,8 @@
+statsbombpy
+fastapi
+uvicorn
+pydantic
+streamlit
+python-dotenv
+google-genai
+pandas
