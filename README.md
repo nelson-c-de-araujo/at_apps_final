@@ -37,7 +37,6 @@ Copie `.env.example` para `.env` e preencha sua chave `GEMINI_API_KEY`:
 ```env
 GEMINI_API_KEY=sua_chave_aqui
 ```
-*(Se não informar a chave, o sistema usa um gerador de texto automático como alternativa para você conseguir testar tudo.)*
 
 ### 3. Executar a API FastAPI
 ```powershell
