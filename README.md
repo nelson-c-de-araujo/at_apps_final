@@ -1,12 +1,7 @@
-# Análise de Partidas de Futebol (Etapa 1)
+# Análise de Partidas de Futebol
 
 ## Descrição do Projeto e Objetivo
-Este projeto é uma aplicação de análise de partidas de futebol construída com dados abertos do **StatsBomb** (`statsbombpy`). O objetivo desta primeira etapa é criar a base do sistema com:
-- Extração de eventos de uma partida por ID;
-- Sumarização automática e narração personalizada com LLM;
-- Geração de perfil estatístico de jogadores;
-- API REST com **FastAPI** e validação via **Pydantic**;
-- Interface web inicial com **Streamlit**.
+Este projeto é uma aplicação de análise de partidas de futebol construída com dados abertos do **StatsBomb** (`statsbombpy`).
 
 ## Estrutura do Projeto
 ```text
@@ -33,8 +28,8 @@ No Windows (PowerShell):
 pip install -r requirements.txt
 ```
 
-### 2. Configurar a chave do LLM (opcional)
-Copie `.env.example` para `.env` e preencha sua chave `GEMINI_API_KEY`:
+### 2. Configurar a chave do LLM
+Abra o `.env` e preencha sua chave `GEMINI_API_KEY`:
 ```env
 GEMINI_API_KEY=sua_chave_aqui
 ```
@@ -109,7 +104,7 @@ streamlit run app/streamlit_app.py
 {
   "match_id": 3869685,
   "estilo": "humoristico",
-  "narracao": "Olha só o que rolou nesse jogão! Argentina e France empataram em 3 a 3..."
+  "narracao": "Olha só o que rolou nesse jogão! Argentina e França empataram em 3 a 3..."
 }
 ```
 
