@@ -6,3 +6,7 @@ streamlit
 python-dotenv
 google-genai
 pandas
+langchain
+langchain-google-genai
+langgraph
+plotly

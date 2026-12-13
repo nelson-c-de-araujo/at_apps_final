@@ -13,10 +13,11 @@ Este projeto é uma aplicação de análise de partidas de futebol construída c
 at_apps_final/
 ├── app/
 │   ├── __init__.py
-│   ├── main.py                # API FastAPI (/match_summary, /player_profile, /match_narration)
-│   ├── statsbomb_service.py   # Integração com StatsBombPy e extração de estatísticas
+│   ├── main.py                # API FastAPI (/match_summary, /player_profile, /match_narration, /match_events, /compare_players, /ask_agent)
+│   ├── statsbomb_service.py   # Integração com StatsBombPy, filtros, comparação e coordenadas
 │   ├── llm_service.py         # Sumarização e narração personalizada com LLM
-│   └── streamlit_app.py       # Interface inicial em Streamlit
+│   ├── agent_service.py       # Agente ReAct com LangChain + Tools
+│   └── streamlit_app.py       # Interface interativa em Streamlit com gráficos, campo e agente
 ├── .env.example               # Modelo de variáveis de ambiente
 ├── .gitignore
 ├── requirements.txt           # Dependências do projeto
@@ -109,5 +110,34 @@ streamlit run app/streamlit_app.py
   "match_id": 3869685,
   "estilo": "humoristico",
   "narracao": "Olha só o que rolou nesse jogão! Argentina e France empataram em 3 a 3..."
+}
+```
+
+### 4. `POST /match_events`
+**Entrada:**
+```json
+{
+  "match_id": 3869685,
+  "tipo": "Goal",
+  "periodo": 1
+}
+```
+
+### 5. `POST /compare_players`
+**Entrada:**
+```json
+{
+  "match_id": 3869685,
+  "jogador_a": "Lionel Andrés Messi Cuccittini",
+  "jogador_b": "Kylian Mbappé Lottin"
+}
+```
+
+### 6. `POST /ask_agent`
+**Entrada:**
+```json
+{
+  "match_id": 3869685,
+  "pergunta": "Quem deu mais passes na partida?"
 }
 ```

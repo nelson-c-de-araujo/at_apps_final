@@ -121,3 +121,97 @@ def listar_jogadores_partida(df_eventos: pd.DataFrame) -> list[str]:
         return []
     jogadores = df_eventos["player"].dropna().unique().tolist()
     return sorted(jogadores)
+
+
+def filtrar_eventos(
+    df_eventos: pd.DataFrame,
+    tipo: str | None = None,
+    time: str | None = None,
+    periodo: int | None = None,
+) -> pd.DataFrame:
+    """Filtra eventos da partida por tipo ('Goal', 'Card', 'Pass', 'Shot', etc.), time e período."""
+    df = df_eventos.copy()
+
+    if time and "team" in df.columns:
+        df = df[df["team"].fillna("").str.lower() == time.strip().lower()]
+
+    if periodo is not None and "period" in df.columns:
+        df = df[df["period"] == periodo]
+
+    if tipo:
+        tipo_norm = tipo.strip().lower()
+        if tipo_norm in ("goal", "gol", "gols") and "shot_outcome" in df.columns:
+            df = df[df["shot_outcome"] == "Goal"]
+        elif tipo_norm in ("card", "cartao", "cartão", "cartoes", "cartões"):
+            cond = pd.Series(False, index=df.index)
+            for col in ("foul_committed_card", "bad_behaviour_card"):
+                if col in df.columns:
+                    cond = cond | df[col].notna()
+            df = df[cond]
+        elif "type" in df.columns:
+            df = df[df["type"].fillna("").str.lower() == tipo_norm]
+
+    return df
+
+
+def comparar_jogadores(df_eventos: pd.DataFrame, jogador_a: str, jogador_b: str) -> dict:
+    """Compara as estatísticas de dois jogadores na partida."""
+    perfil_a = gerar_perfil_jogador(df_eventos, jogador_a)
+    perfil_b = gerar_perfil_jogador(df_eventos, jogador_b)
+    return {
+        "jogador_a": perfil_a,
+        "jogador_b": perfil_b,
+    }
+
+
+def ranking_estatistica(
+    df_eventos: pd.DataFrame,
+    estatistica: str = "passes",
+    periodo: int | None = None,
+    top_n: int = 5,
+) -> list[dict]:
+    """Retorna os top_n jogadores em uma estatística (passes, finalizacoes, gols, desarmes)."""
+    df = df_eventos.copy()
+    if periodo is not None and "period" in df.columns:
+        df = df[df["period"] == periodo]
+
+    stat = estatistica.strip().lower()
+    if stat in ("passes", "pass"):
+        df_stat = df[df["type"] == "Pass"]
+    elif stat in ("finalizacoes", "finalizações", "shots", "shot"):
+        df_stat = df[df["type"] == "Shot"]
+    elif stat in ("gols", "goals", "goal") and "shot_outcome" in df.columns:
+        df_stat = df[df["shot_outcome"] == "Goal"]
+    elif stat in ("desarmes", "tackles", "tackle") and "duel_type" in df.columns:
+        df_stat = df[df["duel_type"] == "Tackle"]
+    else:
+        raise ValueError("Estatística inválida. Use: passes, finalizacoes, gols ou desarmes.")
+
+    if df_stat.empty or "player" not in df_stat.columns:
+        return []
+
+    contagem = df_stat["player"].dropna().value_counts().head(top_n)
+    return [{"jogador": nome, "quantidade": int(qtd)} for nome, qtd in contagem.items()]
+
+
+def obter_coordenadas_eventos(
+    df_eventos: pd.DataFrame,
+    tipo: str = "Shot",
+    jogador: str | None = None,
+) -> pd.DataFrame:
+    """Extrai coordenadas (x, y) de eventos para plotagem no campo (120x80)."""
+    df = filtrar_eventos(df_eventos, tipo=tipo)
+    if jogador and "player" in df.columns:
+        df = df[df["player"].fillna("").str.lower() == jogador.strip().lower()]
+
+    if "location" not in df.columns or df.empty:
+        return pd.DataFrame(columns=["x", "y", "minute", "player", "team", "type"])
+
+    df_loc = df[df["location"].apply(lambda v: isinstance(v, (list, tuple)) and len(v) >= 2)].copy()
+    if df_loc.empty:
+        return pd.DataFrame(columns=["x", "y", "minute", "player", "team", "type"])
+
+    df_loc["x"] = df_loc["location"].apply(lambda v: float(v[0]))
+    df_loc["y"] = df_loc["location"].apply(lambda v: float(v[1]))
+    colunas = [c for c in ["x", "y", "minute", "player", "team", "type", "shot_outcome"] if c in df_loc.columns]
+    return df_loc[colunas]
